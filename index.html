@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Our Museum</title>
+<meta name="claude:search" content="A walkable 3D virtual museum for a romantic surprise. A blocky avatar walks through a gallery with framed photos (users can add their own), and at the end a big screen asks 'Will you marry me?' with a Yes button that grows when No is pressed, then a hug and falling hearts. Similar to virtual gift museum sites.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--card:#fff8ee;--ink:#3b2b2c;--muted:#8d7770;--pink:#d4476f;--pink2:#b93a5e;--ghost:#fff;--line:#eadccd;--chip:rgba(255,248,238,.92);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--card:#261c1f;--ink:#f7eae5;--muted:#b9a09a;--pink:#e8668b;--pink2:#d4527a;--ghost:#3a2c30;--line:#47363b;--chip:rgba(38,28,31,.92)}}
+:root[data-theme="dark"]{--card:#261c1f;--ink:#f7eae5;--muted:#b9a09a;--pink:#e8668b;--pink2:#d4527a;--ghost:#3a2c30;--line:#47363b;--chip:rgba(38,28,31,.92)}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0;background:#1a1416;overflow:hidden;font-family:Inter,system-ui,sans-serif;color:var(--ink)}
+canvas{display:block;width:100%;height:100%}
+button,label.btn{font:inherit;cursor:pointer;border:0;border-radius:999px;transition:all .3s}
+.chip{position:fixed;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;z-index:3}
+#cap{left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+#snd{top:calc(12px + env(safe-area-inset-top,0px));left:12px;color:var(--ink);cursor:pointer}
+#add{top:calc(12px + env(safe-area-inset-top,0px));right:12px;font-weight:600;color:var(--ink)}
+#add input{display:none}
+.ov{position:fixed;inset:0;display:grid;place-items:center;background:rgba(15,8,10,.55);z-index:5;padding:16px}
+.ov[hidden],.banner[hidden]{display:none}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:28px 22px;width:min(92vw,420px);text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{opacity:0;transform:scale(.88)}}
+.panel h1{font-family:"Playfair Display",Georgia,serif;font-weight:500;font-size:clamp(26px,7.5vw,34px);margin:0;line-height:1.15}
+.panel p{margin:0;color:var(--muted);font-size:14px}
+.cat{font-size:60px;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.row{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;min-height:90px;width:100%}
+.pri{background:var(--pink);color:#fff;font-weight:700;padding:12px 30px;font-size:16px;box-shadow:0 6px 18px rgba(212,71,111,.35)}
+.pri:hover{background:var(--pink2)}
+#yes{font-size:calc(16px * var(--y,1));padding:calc(10px * var(--y,1)) calc(26px * var(--y,1));max-width:100%}
+#no{background:var(--ghost);color:var(--ink);border:1px solid var(--line);font-weight:600;font-size:calc(15px * var(--n,1));padding:calc(10px * var(--n,1)) calc(22px * var(--n,1))}
+#no.gone{opacity:0;pointer-events:none;width:0;padding:0;border:0}
+#no.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.banner{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:4;text-align:center;animation:pop .5s}
+.banner b{display:block;font-family:"Playfair Display",Georgia,serif;font-weight:500;font-size:clamp(28px,8vw,42px);color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.banner span{color:#fff;opacity:.85;font-size:14px}
+.banner button{background:var(--chip);color:var(--ink);margin-top:8px;padding:6px 14px;font-size:13px}
+#pad{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);gap:6px;z-index:3;touch-action:none}
+#pad button{background:var(--chip);border:1px solid var(--line);color:var(--ink);font-size:20px;border-radius:14px;padding:0}
+#pad [data-k=up]{grid-column:2}#pad [data-k=left]{grid-row:2;grid-column:1}#pad [data-k=down]{grid-row:2;grid-column:2}#pad [data-k=right]{grid-row:2;grid-column:3}
+#rot{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(2,48px);gap:6px;z-index:3;touch-action:none}
+#rot button{width:48px;height:48px;background:var(--chip);border:1px solid var(--line);color:var(--ink);font-size:22px;border-radius:14px;padding:0}
+.heart-fall{position:fixed;top:-40px;pointer-events:none;z-index:6;animation:fall linear forwards}
+@keyframes fall{to{transform:translate(var(--dx),110vh) rotate(var(--rot))}}
+@media (hover:hover) and (pointer:fine){#pad{opacity:.55}}
+</style>
+</head>
+<body>
+<button class="chip" id="snd" type="button">🔊</button>
+<div class="chip" id="cap"></div>
+<div id="rot"><button data-k="rl">⟲</button><button data-k="rr">⟳</button><button data-k="ru">▲</button><button data-k="rd">▼</button></div>
+<div id="pad"><button data-k="up">▲</button><button data-k="left">◀</button><button data-k="down">▼</button><button data-k="right">▶</button></div>
+
+<div class="ov" id="intro"><div class="panel">
+  <div class="cat">🏛️</div><h1>Anijith ♥ Sherly</h1><p style="font-family:'Playfair Display',Georgia,serif;font-size:20px;color:var(--pink)">Our Museum</p>
+  <p>Walk to the end of the hall — there’s a surprise waiting 🎁<br>Arrow keys / WASD or the on-screen pad to walk. Drag (or use ⟲ ⟳ ▲ ▼) to look all around, up and down, scroll to zoom.<br>🎵 Sound on for the full experience.</p>
+  <button class="pri" id="enter" type="button">Enter</button>
+</div></div>
+
+<div class="ov" id="ask" hidden><div class="panel">
+  <div class="cat">🐱</div><h1>Will you marry me? 🥺❤️</h1>
+  <p id="sub" style="min-height:1.4em"></p>
+  <div class="row"><button class="pri" id="yes" type="button">Yes</button><button id="no" type="button">No</button></div>
+</div></div>
+
+<div class="banner" id="done" hidden><b>forever starts now ❤️</b><span id="from"></span><br><button id="replay" type="button">↺ replay</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+var FROM = "Zack"; // change this name
+var CAPS = ["our first meeting", "that trip ✈️", "your smile 😊", "carrying you again 🥰", "late night drives 🌙", "you + me ❤️"];
+var $ = function(id){ return document.getElementById(id); };
+
+// ---------- scene ----------
+var renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.prepend(renderer.domElement);
+var scene = new THREE.Scene(); scene.background = new THREE.Color(0x2a0f1c); scene.fog = new THREE.Fog(0x2a0f1c, 25, 58);
+var cam = new THREE.PerspectiveCamera(55, 1, .1, 100);
+scene.add(new THREE.HemisphereLight(0xffd9e0, 0x6b3a4a, .85));
+var sun = new THREE.DirectionalLight(0xffc9a8, .4); sun.position.set(5, 12, 8); scene.add(sun);
+function resize(){ renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
+addEventListener("resize", resize); resize();
+
+function tex(w, h, fn){ var c = document.createElement("canvas"); c.width = w; c.height = h; fn(c.getContext("2d"), w, h); var t = new THREE.CanvasTexture(c); t.userData = c; return t; }
+function lam(c){ return new THREE.MeshLambertMaterial({color:c, side:THREE.DoubleSide}); }
+function box(w, h, d, c, x, y, z){ var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lam(c)); m.position.set(x, y, z); scene.add(m); return m; }
+
+// floor, rug, walls
+var ft = tex(256, 256, function(c){ c.fillStyle = "#e9dfd2"; c.fillRect(0,0,256,256); c.strokeStyle = "#d6c9b8"; c.lineWidth = 4; c.strokeRect(0,0,256,256); });
+ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(12, 20);
+var floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 40), new THREE.MeshLambertMaterial({map:ft})); floor.rotation.x = -Math.PI/2; floor.position.z = -6; scene.add(floor);
+var rug = new THREE.Mesh(new THREE.PlaneGeometry(4, 36), lam(0xa8203f)); rug.rotation.x = -Math.PI/2; rug.position.set(0, .02, -6); scene.add(rug);
+function wall(w, x, z, ry){ var m = new THREE.Mesh(new THREE.PlaneGeometry(w, 9), lam(0xf6dde0)); m.position.set(x, 4.5, z); m.rotation.y = ry; scene.add(m); }
+wall(24, 0, -26, 0); wall(24, 0, 14, 0); wall(40, -12, -6, Math.PI/2); wall(40, 12, -6, Math.PI/2);
+box(24, .25, .3, 0xcdbfae, 0, .12, -25.8); // skirting
+
+// photo frames
+var frames = [];
+[-1, 1].forEach(function(side){ [2, -6, -14].forEach(function(z){
+  var g = new THREE.Group(); g.position.set(side * 11.85, 3.6, z); g.rotation.y = -side * Math.PI/2;
+  var b = new THREE.Mesh(new THREE.BoxGeometry(3.3, 4.1, .15), lam(0x3a2a24)); g.add(b);
+  var i = frames.length;
+  var t = tex(512, 640, function(c){
+    var gr = c.createLinearGradient(0,0,512,640); gr.addColorStop(0, "#f7c6d3"); gr.addColorStop(1, "#cdb6f0");
+    c.fillStyle = gr; c.fillRect(0,0,512,640); c.font = "200px serif"; c.textAlign = "center"; c.fillText("❤️", 256, 350);
+    c.fillStyle = "#3b2b2c"; c.font = "34px Georgia"; c.fillText(CAPS[i], 256, 560);
+  });
+  var p = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 3.5), new THREE.MeshBasicMaterial({map:t})); p.position.z = .09; g.add(p);
+  scene.add(g); frames.push({g:g, p:p, x:g.position.x, z:z});
+}); });
+
+// proposal screen on back wall
+box(10.6, 6, .3, 0x111111, 0, 4.5, -25.8);
+var st = tex(1024, 576, function(c){
+  c.fillStyle = "#fbf1e4"; c.fillRect(0,0,1024,576); c.textAlign = "center"; c.fillStyle = "#3b2b2c";
+  c.font = "110px serif"; c.fillText("🐱", 512, 150); c.font = "74px Georgia"; c.fillText("Will you marry me? ❤️", 512, 290);
+  c.fillStyle = "#d4476f"; c.beginPath(); c.roundRect ? c.roundRect(300, 370, 190, 80, 40) : c.rect(300, 370, 190, 80); c.fill();
+  c.fillStyle = "#fff"; c.beginPath(); c.roundRect ? c.roundRect(540, 370, 190, 80, 40) : c.rect(540, 370, 190, 80); c.fill();
+  c.fillStyle = "#fff"; c.font = "bold 40px sans-serif"; c.fillText("Yes", 395, 424); c.fillStyle = "#3b2b2c"; c.fillText("No", 635, 424); c.fillStyle = "#d4476f"; c.font = "italic 46px Georgia"; c.fillText("Anijith ♥ Sherly", 512, 535);
+});
+var scr = new THREE.Mesh(new THREE.PlaneGeometry(10, 5.6), new THREE.MeshBasicMaterial({map:st})); scr.position.set(0, 4.5, -25.6); scene.add(scr);
+
+// ---------- romantic decor & art ----------
+var twinks = [], flames = [], floaters = [], spots = [], R = Math.random;
+function glow(col){ return tex(64,64,function(c){ var g = c.createRadialGradient(32,32,0,32,32,32); g.addColorStop(0,col); g.addColorStop(1,"rgba(255,160,120,0)"); c.fillStyle = g; c.fillRect(0,0,64,64); }); }
+function spr(map, s, x, y, z, op){ var p = new THREE.Sprite(new THREE.SpriteMaterial({map:map, transparent:true, opacity:op||1, depthWrite:false})); p.scale.set(s,s,1); p.position.set(x,y,z); scene.add(p); return p; }
+// gold rug trim, candles, warm lights
+[-2,2].forEach(function(x){ var tr = new THREE.Mesh(new THREE.PlaneGeometry(.18,36), lam(0xd9a441)); tr.rotation.x = -Math.PI/2; tr.position.set(x,.03,-6); scene.add(tr); });
+var cg = new THREE.CylinderGeometry(.12,.12,.5,10), cm = lam(0xfff1dc), fg = glow("rgba(255,214,150,1)");
+[-2.5,2.5].forEach(function(x){ for (var z = 8; z > -24; z -= 4){ var cd = new THREE.Mesh(cg, cm); cd.position.set(x,.25,z); scene.add(cd); flames.push(spr(fg,.9,x,.75,z)); } });
+[4,-8,-19].forEach(function(z){ var pl = new THREE.PointLight(0xffa98a,.7,20); pl.position.set(0,5,z); scene.add(pl); });
+// fairy lights
+var lg = new THREE.SphereGeometry(.09,8,6), lm1 = new THREE.MeshBasicMaterial({color:0xffe2a8}), lm2 = new THREE.MeshBasicMaterial({color:0xffb0c8});
+[-1,1].forEach(function(s){ for (var i = 0; i < 44; i++){ var o = new THREE.Mesh(lg, i%2 ? lm1 : lm2); o.position.set(s*11.6, 7.9 - .45*Math.abs(Math.sin(i*.55)), 13.5 - i*.9); scene.add(o); twinks.push(o); } });
+// glowing names on the back wall
+var nt = tex(1024,170,function(c,w,h){ c.textAlign = "center"; c.font = "italic 110px Georgia"; c.shadowColor = "#ff7aa8"; c.shadowBlur = 30; c.fillStyle = "#fff3dc"; c.fillText("Anijith ♥ Sherly", w/2, 120); });
+var nm = new THREE.Mesh(new THREE.PlaneGeometry(9,1.5), new THREE.MeshBasicMaterial({map:nt, transparent:true})); nm.position.set(0,8.15,-25.55); scene.add(nm);
+// big floating heart sculpture
+var hs = new THREE.Shape(); hs.moveTo(.25,.25); hs.bezierCurveTo(.25,.25,.2,0,0,0); hs.bezierCurveTo(-.3,0,-.3,.35,-.3,.35); hs.bezierCurveTo(-.3,.55,-.1,.77,.25,.95); hs.bezierCurveTo(.6,.77,.8,.55,.8,.35); hs.bezierCurveTo(.8,.35,.8,0,.5,0); hs.bezierCurveTo(.35,0,.25,.25,.25,.25);
+var hg = new THREE.ExtrudeGeometry(hs,{depth:.25,bevelEnabled:true,bevelSize:.06,bevelThickness:.06,bevelSegments:4}); hg.rotateZ(Math.PI); hg.center();
+var bigHeart = new THREE.Mesh(hg, new THREE.MeshPhongMaterial({color:0xff4d79, emissive:0xb01f4a, shininess:120})); bigHeart.scale.setScalar(1.6); bigHeart.position.set(0,5.4,-10); scene.add(bigHeart);
+var hl = new THREE.PointLight(0xff7aa0,1.1,22); hl.position.set(0,5.2,-9); scene.add(hl);
+// floating hearts
+var ht = tex(64,64,function(c){ c.font = "46px serif"; c.textAlign = "center"; c.fillStyle = "#ff6f9c"; c.shadowColor = "#ff9ec0"; c.shadowBlur = 10; c.fillText("♥",32,48); });
+for (var fi = 0; fi < 40; fi++){ var fl = spr(ht, .35 + R()*.45, -10 + R()*20, R()*9, -24 + R()*36, .75); fl.userData = {sp:.25 + R()*.4, ph:R()*6.28, bx:fl.position.x}; floaters.push(fl); }
+// blinking trigger circle in front of the screen
+var zone = new THREE.Group(); zone.position.set(0,.05,-20);
+var ringM = new THREE.MeshBasicMaterial({color:0xff5c8a, transparent:true, opacity:.9, side:THREE.DoubleSide, depthWrite:false});
+var discM = new THREE.MeshBasicMaterial({color:0xffb3c9, transparent:true, opacity:.3, side:THREE.DoubleSide, depthWrite:false});
+var ring = new THREE.Mesh(new THREE.RingGeometry(1.3,1.6,48), ringM); ring.rotation.x = -Math.PI/2; zone.add(ring);
+var disc = new THREE.Mesh(new THREE.CircleGeometry(1.3,48), discM); disc.rotation.x = -Math.PI/2; zone.add(disc);
+var zl = new THREE.PointLight(0xff7aa0,.8,8); zl.position.set(0,1.5,0); zone.add(zl); scene.add(zone);
+var envT = tex(64,64,function(c){ c.font = "48px serif"; c.textAlign = "center"; c.fillText("💌",32,50); });
+var envS = spr(envT,1,0,1.9,-20);
+// paintings (drawn in code)
+function bg(c,w,h,a,b){ var g = c.createLinearGradient(0,0,0,h); g.addColorStop(0,a); g.addColorStop(1,b); c.fillStyle = g; c.fillRect(0,0,w,h); }
+function art(side, z, cap, fn){
+  var g = new THREE.Group(); g.position.set(side*11.85,3.6,z); g.rotation.y = -side*Math.PI/2;
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(4,3.2,.15), lam(0xc99a3c)));
+  var p = new THREE.Mesh(new THREE.PlaneGeometry(3.7,2.9), new THREE.MeshBasicMaterial({map:tex(768,600,fn)})); p.position.z = .09; g.add(p);
+  scene.add(g); spots.push({x:g.position.x, z:z, cap:cap});
+}
+art(-1,-2,"The Love Tree 🌳 grown by us",function(c,w,h){
+  bg(c,w,h,"#ffd6c4","#f7a3bf"); c.fillStyle = "#7a3b4a"; c.beginPath(); c.ellipse(w/2,h+60,w*.75,170,0,0,7); c.fill();
+  c.fillStyle = "#5a3030"; c.fillRect(w/2-18,300,36,240); c.textAlign = "center"; var cs = ["#e63e6d","#ff7aa2","#c2185b","#ff9fbf"];
+  for (var i = 0; i < 280; i++){ var a = R()*6.28, r = Math.sqrt(R()); c.fillStyle = cs[i%4]; c.font = (18 + R()*18) + "px serif"; c.fillText("♥", w/2 + Math.cos(a)*r*250, 210 + Math.sin(a)*r*150); }
+  c.fillStyle = "#f6d7a8"; c.font = "22px Georgia"; c.fillText("A ♥ S", w/2, 420);
+});
+art(1,-2,"Our stars ✨ Anijith & Sherly",function(c,w,h){
+  bg(c,w,h,"#0b1030","#4a1e5c"); c.fillStyle = "#fff";
+  for (var i = 0; i < 220; i++){ c.globalAlpha = .3 + R()*.7; c.fillRect(R()*w, R()*h, 1 + R()*2, 1 + R()*2); }
+  c.globalAlpha = 1; c.fillStyle = "#fff7d6"; c.beginPath(); c.arc(640,110,42,0,7); c.fill();
+  var pts = []; for (var k = 0; k < 24; k++){ var t = k/24*6.283; pts.push([w/2 + 160*Math.pow(Math.sin(t),3), 260 - (13*Math.cos(t) - 5*Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t))*10]); }
+  c.strokeStyle = "rgba(255,217,232,.7)"; c.lineWidth = 2; c.beginPath(); pts.forEach(function(p,i){ if (i) c.lineTo(p[0],p[1]); else c.moveTo(p[0],p[1]); }); c.closePath(); c.stroke();
+  c.fillStyle = "#fff"; pts.forEach(function(p){ c.beginPath(); c.arc(p[0],p[1],5,0,7); c.fill(); });
+  c.textAlign = "center"; c.font = "italic 44px Georgia"; c.fillStyle = "#ffd9e8"; c.fillText("Anijith & Sherly", w/2, 520);
+});
+art(-1,-10,"Sunset for two 🌅",function(c,w,h){
+  bg(c,w,h,"#ff9a6b","#c0508a"); c.fillStyle = "#ffe7a3"; c.beginPath(); c.arc(w/2,330,90,0,7); c.fill();
+  c.fillStyle = "#5a2a62"; c.fillRect(0,360,w,240); c.fillStyle = "rgba(255,231,163,.5)"; for (var i = 0; i < 9; i++) c.fillRect(w/2 - 70 + i*3, 370 + i*22, 140 - i*6, 6);
+  c.fillStyle = "#1d0d26"; [360,412].forEach(function(x){ c.beginPath(); c.arc(x,470,16,0,7); c.fill(); c.fillRect(x-15,488,30,80); }); c.fillRect(372,520,28,6);
+  c.fillStyle = "#ffd1e0"; c.font = "60px serif"; c.textAlign = "center"; c.fillText("♥", 386, 420);
+});
+art(1,-10,"Forever & always 🌸",function(c,w,h){
+  c.fillStyle = "#fff6ee"; c.fillRect(0,0,w,h); var cs = ["255,143,177","200,160,240","255,190,150","255,110,150"];
+  for (var i = 0; i < 26; i++){ var x = R()*w, y = R()*430, r = 60 + R()*110, g = c.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,"rgba(" + cs[i%4] + ",.55)"); g.addColorStop(1,"rgba(" + cs[i%4] + ",0)"); c.fillStyle = g; c.fillRect(x-r,y-r,r*2,r*2); }
+  c.fillStyle = "#8a2a4d"; c.textAlign = "center"; c.font = "italic 64px Georgia"; c.fillText("forever & always", w/2, 540);
+});
+function tag(txt){
+  var s = spr(tex(256,64,function(c){ c.fillStyle = "rgba(212,71,111,.95)"; c.beginPath(); if (c.roundRect) c.roundRect(6,8,244,48,24); else c.rect(6,8,244,48); c.fill(); c.fillStyle = "#fff"; c.font = "bold 30px sans-serif"; c.textAlign = "center"; c.fillText(txt,128,43); }),1,0,3,0);
+  s.scale.set(1.8,.45,1); return s;
+}
+// soft music (generated, no files)
+var actx, mg, musicOn = true;
+function note(m){ var o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime; o.type = "triangle"; o.frequency.value = 440*Math.pow(2,(m-69)/12); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.18,t+.02); g.gain.exponentialRampToValueAtTime(.001,t+1.6); o.connect(g); g.connect(mg); o.start(t); o.stop(t+1.7); }
+function startMusic(){
+  try {
+    actx = new (window.AudioContext || window.webkitAudioContext)(); mg = actx.createGain(); mg.gain.value = .35;
+    var dl = actx.createDelay(); dl.delayTime.value = .38; var fb = actx.createGain(); fb.gain.value = .38; dl.connect(fb); fb.connect(dl); mg.connect(actx.destination); mg.connect(dl); dl.connect(actx.destination);
+    var ch = [[57,60,64,69],[53,57,60,65],[48,52,55,60],[55,59,62,67]], pat = [0,1,2,3,2,1,2,3], step = 0;
+    setInterval(function(){ if (!musicOn) return; var c = ch[Math.floor(step/8)%4]; note(c[pat[step%8]]); if (step%8 === 0) note(c[0]-12); step++; }, 420);
+  } catch (e) {}
+}
+
+// ---------- avatars ----------
+function avatar(shirt, pants, hair, long){
+  var g = new THREE.Group(), skin = 0xf2c9a5; g.limbs = [];
+  function m(w,h,d,c,x,y,z,par){ var o = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), lam(c)); o.position.set(x,y,z); (par||g).add(o); return o; }
+  [-1,1].forEach(function(s){
+    var l = new THREE.Group(); l.position.set(s*.18, .9, 0); m(.26,.9,.3,pants,0,-.45,0,l); m(.28,.12,.4,0xffffff,0,-.88,.05,l); g.add(l); g.limbs.push(l);
+    var a = new THREE.Group(); a.position.set(s*.48, 1.75, 0); m(.2,.8,.24,shirt,0,-.38,0,a); m(.2,.2,.22,skin,0,-.85,0,a); g.add(a); g.limbs.push(a);
+  });
+  m(.72,.9,.42,shirt,0,1.35,0);
+  var h = new THREE.Mesh(new THREE.SphereGeometry(.32,20,16), lam(skin)); h.position.y = 2.15; g.add(h);
+  var hr = new THREE.Mesh(new THREE.SphereGeometry(.345,20,12,0,Math.PI*2,0,Math.PI/1.7), lam(hair)); hr.position.y = 2.17; hr.rotation.x = -.25; g.add(hr);
+  if (long) m(.7,.8,.16,hair,0,1.95,-.22);
+  [-.11,.11].forEach(function(x){ var e = new THREE.Mesh(new THREE.SphereGeometry(.035,8,8), lam(0x222222)); e.position.set(x,2.15,.3); g.add(e); });
+  scene.add(g); return g;
+}
+var me = avatar(0x9bb7e6, 0xffffff, 0x4a2c20, true); me.position.set(0, 0, 4);
+var him = avatar(0xf5f5f5, 0x222222, 0x1c1410, false); him.position.set(3.5, 0, -22);
+var HIM_HOME = him.position.clone();
+
+// ---------- state & input ----------
+var state = "intro", asked = false, keys = {}, clock = new THREE.Clock(), celeb = 0;
+addEventListener("keydown", function(e){ var k = {ArrowUp:"up",w:"up",ArrowDown:"down",s:"down",ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right"}[e.key]; if (k){ keys[k] = true; e.preventDefault(); } });
+addEventListener("keyup", function(e){ var k = {ArrowUp:"up",w:"up",ArrowDown:"down",s:"down",ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right"}[e.key]; if (k) keys[k] = false; });
+document.querySelectorAll("#pad button,#rot button").forEach(function(b){
+  var k = b.dataset.k;
+  b.addEventListener("pointerdown", function(e){ e.preventDefault(); keys[k] = true; });
+  ["pointerup","pointerleave","pointercancel"].forEach(function(ev){ b.addEventListener(ev, function(){ keys[k] = false; }); });
+});
+$("enter").onclick = function(){ $("intro").hidden = true; state = "play"; startMusic(); };
+$("snd").onclick = function(){ musicOn = !musicOn; $("snd").textContent = musicOn ? "🔊" : "🔇"; };
+
+// load photos: looks for 1.jpg ... 6.jpg (also .jpeg/.png/.webp) in the main folder, then in photos/
+var EXT = ["jpg","jpeg","png","JPG","JPEG","PNG","webp"], DIRS = ["", "photos/"];
+frames.forEach(function(f, i){
+  var tries = []; DIRS.forEach(function(d){ EXT.forEach(function(e){ tries.push(d + (i+1) + "." + e); }); });
+  (function next(){
+    if (!tries.length) return;
+    var im = new Image();
+    im.onload = function(){
+      var t = tex(512, 640, function(c){ var s = Math.max(512/im.width, 640/im.height), w = im.width*s, h = im.height*s; c.drawImage(im, (512-w)/2, (640-h)/2, w, h); });
+      f.p.material.map = t; f.p.material.needsUpdate = true;
+    };
+    im.onerror = next;
+    im.src = tries.shift();
+  })();
+});
+
+// ---------- proposal ----------
+var taps = 0, MSGS = ["", "i said DON’T press no 🥺", "are you sure?? 😢", "the yes button looks lonely…", "pleaseee 🥹", "okay, the no button is leaving 😤"];
+var root = document.documentElement, timer;
+$("from").textContent = "Anijith ♥ Sherly";
+function scaleBtns(){ var t = Math.min(taps, 6); root.style.setProperty("--y", (1 + t*.32).toFixed(2)); root.style.setProperty("--n", Math.max(.35, 1 - t*.14).toFixed(2)); }
+$("no").onclick = function(){
+  taps++; scaleBtns(); $("sub").textContent = MSGS[Math.min(taps, 5)];
+  var n = $("no"); n.classList.remove("shake"); void n.offsetWidth; n.classList.add("shake");
+  if (taps >= 6) n.classList.add("gone");
+};
+$("yes").onclick = function(){
+  $("ask").hidden = true; $("done").hidden = false; state = "celebrate"; celeb = 0;
+  burst(70); var n = 0; timer = setInterval(function(){ burst(6); if (++n > 14) clearInterval(timer); }, 400);
+};
+$("replay").onclick = function(){
+  clearInterval(timer); taps = 0; scaleBtns(); $("sub").textContent = ""; $("no").classList.remove("gone");
+  $("done").hidden = true; asked = false; state = "play"; me.position.set(0,0,-8); him.position.copy(HIM_HOME); him.rotation.y = 0; me.rotation.y = 0;
+};
+function burst(n){
+  var ic = ["❤️","💗","💖","💕","🌸"];
+  for (var i = 0; i < n; i++){
+    var h = document.createElement("span"); h.className = "heart-fall"; h.textContent = ic[Math.floor(Math.random()*ic.length)];
+    h.style.left = Math.random()*100 + "vw"; h.style.fontSize = 14 + Math.random()*22 + "px";
+    h.style.animationDuration = 3 + Math.random()*3.5 + "s"; h.style.animationDelay = Math.random()*.8 + "s";
+    h.style.setProperty("--dx", (Math.random()*120 - 60) + "px"); h.style.setProperty("--rot", (Math.random()*540 - 270) + "deg");
+    document.body.appendChild(h); setTimeout(function(el){ el.remove(); }, 8000, h);
+  }
+}
+
+// ---------- 360° orbit camera ----------
+var yaw = 0, pitch = .45, dist = 9, drag = null, cv = renderer.domElement;
+cv.style.touchAction = "none";
+cv.addEventListener("pointerdown", function(e){ drag = {x:e.clientX, y:e.clientY}; try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
+cv.addEventListener("pointermove", function(e){ if (!drag) return; yaw -= (e.clientX - drag.x) * .008; pitch = Math.max(-.5, Math.min(1.5, pitch + (e.clientY - drag.y) * .005)); drag.x = e.clientX; drag.y = e.clientY; });
+["pointerup","pointercancel"].forEach(function(n){ cv.addEventListener(n, function(){ drag = null; }); });
+cv.addEventListener("wheel", function(e){ e.preventDefault(); dist = Math.max(4, Math.min(14, dist + e.deltaY * .01)); }, {passive:false});
+
+// ---------- loop ----------
+var camPos = new THREE.Vector3(0, 5, 11);
+function swing(av, amt, t){ av.limbs.forEach(function(l, i){ l.rotation.x = Math.sin(t*10 + (i%2 ? 0 : Math.PI) + (i > 1 ? Math.PI : 0)) * amt; }); }
+function frame(){
+  requestAnimationFrame(frame);
+  var dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime, moving = false;
+  yaw += ((keys.rr ? 1 : 0) - (keys.rl ? 1 : 0)) * dt * 1.8;
+  pitch = Math.max(-.5, Math.min(1.5, pitch + ((keys.rd ? 1 : 0) - (keys.ru ? 1 : 0)) * dt * 1.2));
+  if (state === "play"){
+    var dx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), dz = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+    if (dx || dz){
+      var l = Math.hypot(dx, dz), ox = dx/l, oz = dz/l; dx = ox*Math.cos(yaw) + oz*Math.sin(yaw); dz = -ox*Math.sin(yaw) + oz*Math.cos(yaw); moving = true;
+      me.position.x = Math.max(-10.5, Math.min(10.5, me.position.x + dx*5*dt));
+      me.position.z = Math.max(-23.5, Math.min(6, me.position.z + dz*5*dt));
+      var a = Math.atan2(dx, dz), d = ((a - me.rotation.y + Math.PI*3) % (Math.PI*2)) - Math.PI; me.rotation.y += d * Math.min(1, dt*12);
+    }
+    swing(me, moving ? .7 : 0, t);
+    var near = null; frames.forEach(function(f, i){ if (Math.hypot(me.position.x - f.x, me.position.z - f.z) < 6) near = CAPS[i]; });
+    spots.forEach(function(sp){ if (Math.hypot(me.position.x - sp.x, me.position.z - sp.z) < 6) near = sp.cap; });
+    if (!asked && Math.hypot(me.position.x - zone.position.x, me.position.z - zone.position.z) < 9) near = "Step into the glowing circle 💌";
+    var cap = $("cap"); if (near){ cap.textContent = near; cap.style.opacity = 1; } else cap.style.opacity = 0;
+    if (!asked && Math.hypot(me.position.x - zone.position.x, me.position.z - zone.position.z) < 1.5){ asked = true; keys = {}; state = "ask"; $("ask").hidden = false; }
+  } else { $("cap").style.opacity = 0; swing(me, 0, t); }
+  if (state === "celebrate"){
+    celeb += dt;
+    var tx = me.position.x + .95, tz = me.position.z;
+    him.position.x += (tx - him.position.x) * Math.min(1, dt*2.5); him.position.z += (tz - him.position.z) * Math.min(1, dt*2.5);
+    me.rotation.y += ((Math.PI/2 - me.rotation.y) * Math.min(1, dt*6)); him.rotation.y += ((-Math.PI/2 - him.rotation.y) * Math.min(1, dt*6));
+    if (celeb > 1.5){ var hop = Math.abs(Math.sin((celeb-1.5)*5)) * .35; me.position.y = hop; him.position.y = hop; }
+    swing(him, 0, t); him.limbs.forEach(function(l, i){ if (i > 0 && i % 2 === 1 && celeb > 1.5) l.rotation.x = -2.4; });
+    me.limbs.forEach(function(l, i){ if (i % 2 === 1 && celeb > 1.5) l.rotation.x = -2.4; });
+  } else { me.position.y = 0; him.position.y = 0; swing(him, 0, t); }
+  if (state === "celebrate" && !drag) yaw += dt * .5;
+  var cp = Math.cos(pitch);
+  var tgt = new THREE.Vector3(me.position.x + Math.sin(yaw)*dist*cp, me.position.y + 1.6 + Math.sin(pitch)*dist, me.position.z + Math.cos(yaw)*dist*cp);
+  tgt.x = Math.max(-11.4, Math.min(11.4, tgt.x)); tgt.z = Math.max(-25, Math.min(13.4, tgt.z)); tgt.y = Math.max(.4, Math.min(8.5, tgt.y));
+  camPos.lerp(tgt, Math.min(1, dt*8)); cam.position.copy(camPos);
+  cam.lookAt(me.position.x, 1.6 + Math.max(0, .15 - pitch) * 12, me.position.z);
+  var bl = .5 + .5*Math.sin(t*4);
+  zone.visible = envS.visible = !asked; ringM.opacity = .3 + .7*bl; discM.opacity = .12 + .3*bl; zl.intensity = .3 + .9*bl; envS.position.y = 1.9 + Math.sin(t*2)*.2;
+  var boost = state === "celebrate" ? 1 : 0;
+  bigHeart.rotation.y += dt * (.7 + boost*3); bigHeart.scale.setScalar(1.6 + Math.sin(t*(2 + boost*4))*.1); hl.intensity = 1.1 + Math.sin(t*3)*.3;
+  twinks.forEach(function(o,i){ o.scale.setScalar(1 + .5*Math.sin(t*3 + i)); });
+  flames.forEach(function(f,i){ var k = .85 + .12*Math.sin(t*9 + i*2); f.scale.set(k,k,1); });
+  floaters.forEach(function(f){ var d = f.userData; f.position.y += d.sp*dt*(1 + boost*2); if (f.position.y > 9) f.position.y = 0; f.position.x = d.bx + Math.sin(t*.8 + d.ph)*.6; });
+  renderer.render(scene, cam);
+}
+frame();
+})();
+</script>
+</body>
+</html>
